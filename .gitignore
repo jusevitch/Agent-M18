@@ -1,0 +1,15 @@
+/dist/
+/.work/
+/node_modules/
+*.log
+__pycache__/
+*.pyc
+runtime-config.json
+runtime-status.json
+page-order.json
+authorization.json
+activation.json
+*installation*.json
+*transaction*.json
+.DS_Store
+Thumbs.db

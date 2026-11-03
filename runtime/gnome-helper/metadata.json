@@ -1,0 +1,8 @@
+{
+  "uuid": "herdr-m18-integration-focus@local",
+  "name": "Herdr M18 Integration Focus",
+  "description": "Allow the local M18 bridge to raise only the existing Herdr window. No commands, arbitrary app IDs, or global focus-policy changes.",
+  "shell-version": ["50"],
+  "session-modes": ["user"],
+  "version": 1
+}

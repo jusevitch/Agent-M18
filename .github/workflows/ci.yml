@@ -1,0 +1,34 @@
+name: Offline tests and packages
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Platform-independent packaging contracts
+        run: node --test tests/packaging/package.test.mjs
+      - name: Build source archives without publishing
+        run: node scripts/build.mjs
+  linux-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check existing Linux rendering prerequisites
+        run: python3 -c "import ctypes.util; assert all(ctypes.util.find_library(x) for x in ['pango-1.0','pangocairo-1.0','cairo','gobject-2.0','glib-2.0'])"
+      - name: Offline runtime and independent tests
+        run: npm test

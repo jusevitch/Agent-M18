@@ -1,0 +1,13 @@
+{
+  "name": "herdr-m18-integration",
+  "version": "0.1.1",
+  "private": true,
+  "type": "module",
+  "description": "Local Herdr session controls for OpenDeck and M18",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs",
+    "doctor": "node scripts/install.mjs doctor"
+  }
+}

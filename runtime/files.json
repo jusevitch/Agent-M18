@@ -1,0 +1,22 @@
+[
+  "plugin.mjs",
+  "core.mjs",
+  "model.mjs",
+  "pager.mjs",
+  "ui.mjs",
+  "config.mjs",
+  "platform.mjs",
+  "label-render.py",
+  "label-windows.ps1",
+  "label-macos.js",
+  "activate-windows.ps1",
+  "activate-macos.js",
+  "activation.mjs",
+  "activation-auth.mjs",
+  "activation-client.py",
+  "property-inspector.html",
+  "pi-state.mjs",
+  "pi-herdr.ts",
+  "pi-launch.mjs",
+  "files.json"
+]

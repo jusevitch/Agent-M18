@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {UUID,DIRECTORY,ACTION,sha256,json,regular,relativeName,zip} from './package-lib.mjs';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const VERSION=JSON.parse(regular(path.join(ROOT,'package.json'))).version;
+const icon='<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" rx="18" fill="#30343a"/><path d="M37 34v76m70-76v76M37 72h70" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/></svg>';
+export function manifest(){return {Name:'Herdr M18 Integration',Author:'Local integration contributors',Version:VERSION,CodePathLin:'plugin.mjs',CodePathMac:'plugin.mjs',CodePathWin:'plugin.mjs',Icon:'icon',Category:'Herdr',OS:[{Platform:'linux'},{Platform:'mac'},{Platform:'windows'}],Actions:[{Name:'Herdr Session',UUID:ACTION,Icon:'icon',PropertyInspectorPath:'property-inspector.html',SupportedInMultiActions:false,DisableAutomaticStates:true,Controllers:['Keypad'],States:[{Image:'icon',ShowTitle:false}]}]};}
+const SCRIPT_FILES=['scripts/install.mjs','scripts/package-lib.mjs','scripts/gnome.mjs'];
+const DOC_FILES=['README.md','docs/INSTALL.md','docs/BUILD.md','docs/ARCHITECTURE.md','docs/PLATFORMS.md','docs/SECURITY.md','LICENSE-PENDING.md','THIRD_PARTY_NOTICES.md'];
+function privacy(name,data){if(!relativeName(name)||/runtime-config\.json$|runtime-status\.json$|authorization\.json$|activation\.json$|installation.*\.json$|transaction.*\.json$|(^|\/)backups\//i.test(name))throw Error('Private/generated filename cannot be packaged: '+name);const text=data.toString('utf8');if(text.includes(os.homedir()+path.sep)||/\b18-[0-9A-F]{12}\b|(?:sk|ghp)_[A-Za-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(text))throw Error('Potential private host data in '+name);}
+export function build({root=ROOT,output=path.join(ROOT,'dist')}={}){
+ const list=JSON.parse(regular(path.join(root,'runtime','files.json')));if(!Array.isArray(list)||!list.length||new Set(list).size!==list.length)throw Error('Invalid runtime allowlist');const payload={};for(const name of list){if(!relativeName(name)||name.startsWith('gnome-helper/'))throw Error('Unsafe plugin allowlist');payload[name]=regular(path.join(root,'runtime',name));privacy(name,payload[name]);}payload['manifest.json']=json(manifest());payload['icon.svg']=Buffer.from(icon);const pluginFiles=Object.fromEntries(Object.entries(payload).map(([name,data])=>[name,sha256(data)]));
+ fs.mkdirSync(output,{recursive:true});const archives={};const native=Object.fromEntries(Object.entries(payload).map(([name,data])=>[DIRECTORY+'/'+name,data]));archives[`herdr-m18-integration-${VERSION}.streamDeckPlugin`]=zip(native);
+ const extension={};for(const name of ['extension.js','policy.js','metadata.json']){extension[name]=regular(path.join(root,'runtime','gnome-helper',name));privacy('gnome-helper/'+name,extension[name]);}archives['herdr-m18-integration-focus@local.shell-extension.zip']=zip(extension);
+ for(const [platform,label]of [['linux','linux'],['darwin','macos'],['win32','windows']]){
+  const folder=`herdr-m18-integration-${VERSION}-${label}`,entries={};for(const [name,data]of Object.entries(payload))entries['plugin/'+DIRECTORY+'/'+name]=data;for(const name of [...SCRIPT_FILES,...DOC_FILES]){entries[name]=regular(path.join(root,name));privacy(name,entries[name]);}
+  const release={schemaVersion:1,name:'herdr-m18-integration',version:VERSION,uuid:UUID,platform,license:'PENDING',validation:platform==='linux'?'Linux fixtures and offline build; no live installation':'UNTESTED on native operating system',pluginFiles,files:Object.fromEntries(Object.entries(entries).map(([name,data])=>[name,sha256(data)]))};entries['release.json']=json(release);const pin=sha256(entries['release.json']);
+  if(platform==='win32')entries['install.ps1']=Buffer.from(`$ErrorActionPreference = 'Stop'\n$Node = Get-Command node -ErrorAction Stop\n& $Node.Source (Join-Path $PSScriptRoot 'scripts/install.mjs') @args --package $PSScriptRoot --manifest-sha256 ${pin}\nexit $LASTEXITCODE\n`);
+  else entries['install.sh']=Buffer.from(`#!/bin/sh\nset -eu\nroot=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec node "$root/scripts/install.mjs" "$@" --package "$root" --manifest-sha256 ${pin}\n`);
+  const releaseDir=path.join(output,'releases',folder);if(fs.existsSync(releaseDir))fs.rmSync(releaseDir,{recursive:true});for(const [name,data]of Object.entries(entries)){const target=path.join(releaseDir,name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,data,{mode:0o644});}archives[folder+'.zip']=zip(Object.fromEntries(Object.entries(entries).map(([name,data])=>[folder+'/'+name,data])));
+ }
+ for(const [name,data]of Object.entries(archives))fs.writeFileSync(path.join(output,name),data,{mode:0o644});const sums=Object.keys(archives).sort().map(name=>`${sha256(archives[name])}  ${name}\n`).join('');fs.writeFileSync(path.join(output,'SHA256SUMS'),sums);return {version:VERSION,artifacts:Object.fromEntries(Object.entries(archives).map(([name,data])=>[name,sha256(data)]))};
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))try{console.log(JSON.stringify(build(),null,2));}catch(error){console.error(error.message);process.exitCode=1;}

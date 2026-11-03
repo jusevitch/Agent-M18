@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{background:#24282d;color:#eee;font:14px sans-serif;padding:15px}label{display:block;margin:16px 0 5px}input,select,button{box-sizing:border-box;width:100%;padding:9px;margin:4px 0;background:#353b43;color:white;border:1px solid #637080;border-radius:5px}small,p{line-height:1.5;color:#c7cdd5}.row{display:flex;gap:8px}#state{font-weight:bold}
+</style></head><body><h3>Herdr session</h3><p id="state">Connecting…</p>
+<div class="row"><button id="start">Start</button><button id="stop">Stop</button></div>
+<label>Herdr session</label><select id="terminal"></select><button id="refresh">Refresh sessions</button>
+<label>Button label</label><input id="label" maxlength="8192" placeholder="Herdr session"><button id="bind">Assign to this key</button>
+<p>Start enables monitoring for all Herdr keys. Stop pauses it. A key selects its exact session inside Herdr. The Herdr Integration profile assigns local and mirrored remote sessions automatically; its bottom left/right circles change pages, with no wrapping.</p>
+<small>Black spinner: working · Green: done · Yellow: needs you · Red: reported error. Gray labels distinguish idle, unknown, offline, and unassigned. Green means a response finished, not that the task succeeded.</small>
+<script>
+let socket,context,action='local.herdr.m18.integration.session',settings={};
+function command(operation,extra={}){if(socket?.readyState===1)socket.send(JSON.stringify({event:'sendToPlugin',action,context,payload:{operation,...extra}}));}
+function connectOpenActionSocket(port,uuid,event,info,actionInfo){context=uuid;socket=new WebSocket('ws://127.0.0.1:'+port);socket.onopen=()=>{socket.send(JSON.stringify({event,uuid}));command('refresh');};socket.onmessage=({data})=>{let e=JSON.parse(data);if(e.event!=='sendToPropertyInspector')return;const p=e.payload;settings=p.settings||{};document.getElementById('state').textContent=(p.enabled?'Monitoring on':'Stopped — press Start')+(p.pageRole?' · Page '+p.page+'/'+p.pages+' · automatic sessions':'')+(p.enabled&&!p.appAvailable?' · Open Herdr to list sessions':'');document.getElementById('bind').disabled=!!p.pageRole;const select=document.getElementById('terminal');select.replaceChildren();for(const t of p.terminals||[]){const option=document.createElement('option');option.value=t.address;option.textContent=t.address+' — '+t.label;select.append(option);}if(settings.terminal)select.value=settings.terminal;document.getElementById('label').value=settings.label||'';};}
+const connectElgatoStreamDeckSocket=connectOpenActionSocket;
+for(const operation of ['start','stop','refresh'])document.getElementById(operation).onclick=()=>command(operation);
+document.getElementById('bind').onclick=()=>command('bind',{terminal:document.getElementById('terminal').value,label:document.getElementById('label').value});
+</script></body></html>
