@@ -1,6 +1,6 @@
 # Reproducible local builds
 
-Requirements: existing Node.js 22+, and the platform prerequisites in INSTALL.md for runtime tests. No npm dependencies or downloads are required. No live OpenDeck/Herdr installation is modified by build/tests.
+Requirements: existing Node.js 22+, and the prerequisites in [the Linux runbook](../INSTALL.md) or [other-platform notes](INSTALL.md) for runtime tests. No npm dependencies or downloads are required. No live OpenDeck/Herdr installation is modified by build/tests.
 
 ```sh
 npm test
@@ -26,4 +26,4 @@ The native OpenDeck archive has the documented single root `local.herdr.m18.inte
 
 The test runner discovers both `*.test.mjs` and `*-test.mjs`, including independent tests, and uses plain `node --test` for Node22 compatibility. Fixtures live under ignored `.work/` and clean up their temporary trees. Installer tests use synthetic OpenDeck folders, fake app executables and mocked command/status seams; no desktop controls, real remote sessions, Pi or paid inference run. Native macOS/Windows commands require future execution on those operating systems and are not validated by cross-platform archive generation.
 
-CI runs tests/builds without publishing. Windows/macOS jobs are future validation, not evidence that they have run. The repository intentionally has no Git remote, publish job, release upload, signing identity or selected project license. Choose a license and complete native platform validation before public release. See LICENSE-PENDING.md and THIRD_PARTY_NOTICES.md.
+CI runs tests/builds without publishing. Windows/macOS jobs are future validation, not evidence that they have run. The repository intentionally has no Git remote, publish job, release upload, signing identity or selected project license. Choose a license and complete native platform validation before public release. See [LICENSE-PENDING.md](../LICENSE-PENDING.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
