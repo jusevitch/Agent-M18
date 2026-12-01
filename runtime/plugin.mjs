@@ -10,7 +10,7 @@ import {waitForPane} from './focus-retry.mjs';
 import {LabelCache,renderLabelBatch,marqueeOffset,animates,FRAME_MS,TICK_MS,MAX_VISIBLE,ImageBudget,MAX_BUFFERED_BYTES,MAX_IMAGE_BYTES,startRenderLoop} from './ui.mjs';
 import {activationAdapter,instanceId,startedAt} from './platform.mjs';
 import {validateConfig} from './config.mjs';
-import {ACTION,DIRECTORY,validAddress,validRoute,viewState,renderSvg,appTerminals as discoverTerminals,terminalIdentity} from './model.mjs';
+import {ACTION,DIRECTORY,validAddress,validRoute,FinishedHold, viewState,renderSvg,appTerminals as discoverTerminals,terminalIdentity} from './model.mjs';
 
 const run=promisify(execFile), root=path.dirname(fileURLToPath(import.meta.url));
 let config;
@@ -36,6 +36,7 @@ let enabled=false,appTerminals=[],appAvailable=false,polling=false,ending=false,
 const animationStarted=performance.now();
 const imageBudget=new ImageBudget();
 const machines=new MachineRegistry();
+const finishedHold=new FinishedHold();
 let machinePolling=null, focusJob=null;
 const labelCache=new LabelCache({render:(labels,options)=>renderLabelBatch(labels,{...options,python:config.python}),onChange:()=>renderAll()});
 const lcdInstances=()=>activeInstances().filter(([,v])=>!['prev','next'].includes(v.settings.pageRole)).slice(0,MAX_VISIBLE);
@@ -65,7 +66,8 @@ const stateFor=settings=>{
   const state=viewState({enabled,address:settings.terminal,created:settings.created_ms,
     connected:appAvailable&&watch?.connected&&machines.connected(settings,performance.now()),terminal:watch?.terminal,
     appState:appTerminals.find(t=>t.address===settings.terminal)?.status});
-  return ['working','done','idle','blocked','error'].includes(state)&&machines.needsEvidence(settings)?'unknown':state;
+  const actual=['working','done','idle','blocked','error'].includes(state)&&machines.needsEvidence(settings)?'unknown':state;
+  return finishedHold.state(settings.terminal,watch?.boundIdentity,actual,performance.now());
 };
 function diagnostics() {
   const data={instanceId,startedAt,pid:process.pid,processStartTime:activationLease.identity.startTime,executable:activationLease.identity.executable,codeHashes,updated:new Date().toISOString(),enabled,appAvailable,
@@ -84,6 +86,7 @@ function scheduleDiagnostics(){
 }
 function syncWatches() {
   const needed=new Map(enabled?lcdInstances().map(([,v])=>settingsFor(v)).filter(s=>validRoute(s.terminal)).map(s=>[s.terminal,`${terminalIdentity(s)}:${machines.generation(s)}`]):[]);
+  finishedHold.retain(needed);
   for(const [address,watch] of watches)if(!needed.has(address)||watch.boundIdentity!==needed.get(address)){watch.stop();watches.delete(address);}
   for(const [address,identity] of needed)if(!watches.has(address)){
     const watch=new CoreWatch(config.coreSocket,address);watch.boundIdentity=identity;watches.set(address,watch);
@@ -243,7 +246,7 @@ async function focus(context) {
 function setEnabled(value){
   focusJob?.controller.abort();
   for(const v of instances.values()){v.displayedIdentity=null;v.last='';}
-  epoch++;machines.invalidate();labelCache.stop();activationLease.stop();enabled=false;
+  epoch++;machines.invalidate();finishedHold.retain(new Map());labelCache.stop();activationLease.stop();enabled=false;
   if(value){try{activationLease.start();enabled=true;}catch(error){log(`Start refused: ${error.message}`);}}
   syncWatches();renderAll();if(enabled){pollMachines().then(pollApp);pollApp();}log(enabled?'Started manually':'Stopped');diagnostics();
 }

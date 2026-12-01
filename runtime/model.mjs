@@ -22,6 +22,28 @@ export function viewState({enabled, connected, terminal, address, created, appSt
   return state;
 }
 
+// The Mac Studio's observed completion flash lasted about 0.7 seconds.
+export const FINISHED_MIN_MS = 1500;
+export class FinishedHold {
+  constructor() { this.starts = new Map(); }
+  retain(visible) {
+    for (const [address, entry] of this.starts) {
+      if (visible.get(address) !== entry.identity) this.starts.delete(address);
+    }
+  }
+  state(address, identity, actual, now) {
+    const prior = this.starts.get(address);
+    const entry = prior?.identity === identity ? prior : null;
+    if (actual === 'done' && identity) {
+      if (!entry) this.starts.set(address, {identity, since: now});
+      return actual;
+    }
+    if (actual === 'idle' && entry && now - entry.since < FINISHED_MIN_MS) return 'done';
+    this.starts.delete(address);
+    return actual;
+  }
+}
+
 export const captions = {
   empty:'EMPTY', working:'WORKING', done:'DONE', blocked:'NEEDS YOU', error:'ERROR', idle:'IDLE',
   unknown:'UNKNOWN', disconnected:'OFFLINE', stopped:'STOPPED', missing:'MISSING',
