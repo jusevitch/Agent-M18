@@ -10,7 +10,7 @@ import {waitForPane} from './focus-retry.mjs';
 import {LabelCache,renderLabelBatch,marqueeOffset,animates,FRAME_MS,TICK_MS,MAX_VISIBLE,ImageBudget,MAX_BUFFERED_BYTES,MAX_IMAGE_BYTES,startRenderLoop} from './ui.mjs';
 import {activationAdapter,instanceId,startedAt} from './platform.mjs';
 import {validateConfig} from './config.mjs';
-import {ACTION,DIRECTORY,validAddress,validRoute,FinishedHold, viewState,renderSvg,appTerminals as discoverTerminals,terminalIdentity} from './model.mjs';
+import {ACTION,DIRECTORY,validAddress,validRoute,FinishedHold, focusedTerminal, viewState,renderSvg,appTerminals as discoverTerminals,terminalIdentity} from './model.mjs';
 
 const run=promisify(execFile), root=path.dirname(fileURLToPath(import.meta.url));
 let config;
@@ -37,6 +37,10 @@ const animationStarted=performance.now();
 const imageBudget=new ImageBudget();
 const machines=new MachineRegistry();
 const finishedHold=new FinishedHold();
+const finishIdentity=s=>s?.terminal&&s.created_ms!=null
+  ?JSON.stringify([terminalIdentity(s),machines.generation(s)]):null;
+const acknowledge=s=>finishedHold.acknowledge(s?.terminal,finishIdentity(s));
+const macFocusScript=fileURLToPath(new URL('./activate-macos.js',import.meta.url));
 let machinePolling=null, focusJob=null;
 const labelCache=new LabelCache({render:(labels,options)=>renderLabelBatch(labels,{...options,python:config.python}),onChange:()=>renderAll()});
 const lcdInstances=()=>activeInstances().filter(([,v])=>!['prev','next'].includes(v.settings.pageRole)).slice(0,MAX_VISIBLE);
@@ -67,7 +71,7 @@ const stateFor=settings=>{
     connected:appAvailable&&watch?.connected&&machines.connected(settings,performance.now()),terminal:watch?.terminal,
     appState:appTerminals.find(t=>t.address===settings.terminal)?.status});
   const actual=['working','done','idle','blocked','error'].includes(state)&&machines.needsEvidence(settings)?'unknown':state;
-  return finishedHold.state(settings.terminal,watch?.boundIdentity,actual,performance.now());
+  return finishedHold.state(settings.terminal,finishIdentity(settings),actual);
 };
 function diagnostics() {
   const data={instanceId,startedAt,pid:process.pid,processStartTime:activationLease.identity.startTime,executable:activationLease.identity.executable,codeHashes,updated:new Date().toISOString(),enabled,appAvailable,
@@ -86,7 +90,6 @@ function scheduleDiagnostics(){
 }
 function syncWatches() {
   const needed=new Map(enabled?lcdInstances().map(([,v])=>settingsFor(v)).filter(s=>validRoute(s.terminal)).map(s=>[s.terminal,`${terminalIdentity(s)}:${machines.generation(s)}`]):[]);
-  finishedHold.retain(needed);
   for(const [address,watch] of watches)if(!needed.has(address)||watch.boundIdentity!==needed.get(address)){watch.stop();watches.delete(address);}
   for(const [address,identity] of needed)if(!watches.has(address)){
     const watch=new CoreWatch(config.coreSocket,address);watch.boundIdentity=identity;watches.set(address,watch);
@@ -159,7 +162,19 @@ async function pollApp() {
       const name=previous.address.split('/')[0];
       if(!discoveryMachines.some(m=>m.name===name))discoveryMachines.push({name,id:previous.machineId});
     }
-    const discovered=discoverTerminals(JSON.parse(stdout),discoveryMachines);
+    const tree=JSON.parse(stdout);
+    let focus=null;
+    if(process.platform==='darwin'&&finishedHold.pending){
+      try{
+        const [status,front]=await Promise.all([
+          run(config.app,['status'],{timeout:700,maxBuffer:128e3}),
+          run('/usr/bin/osascript',['-l','JavaScript',macFocusScript,'--query-frontmost',config.app],{timeout:700,maxBuffer:4096}),
+        ]);
+        if(JSON.parse(front.stdout).foreground===true)
+          focus=focusedTerminal(tree,JSON.parse(status.stdout),discoveryMachines);
+      }catch{} // Unconfirmed focus never acknowledges a completion.
+    }
+    const discovered=discoverTerminals(tree,discoveryMachines);
     const routeConflicts=[];
     const owned=discovered.filter(t=>{
       const previous=t.remote&&pager.items.find(p=>p.remote&&p.address===t.address&&p.machineId!==t.machineId&&p.appKey===t.appKey);
@@ -195,6 +210,13 @@ async function pollApp() {
       if(JSON.stringify(pager.order)!==before){const target=path.join(root,'page-order.json');fs.writeFileSync(target+'.tmp',JSON.stringify(pager.order));fs.renameSync(target+'.tmp',target);}
       syncWatches();
     }
+    if(focus){
+      const selected=lcdInstances().map(([,v])=>settingsFor(v))
+        .find(s=>s.terminal===focus.address&&s.machineId===focus.machineId);
+      const live=selected&&watches.get(selected.terminal);
+      if(live?.connected&&live.terminal?.state==='live'&&live.terminal.created_ms===selected.created_ms)
+        acknowledge(selected);
+    }
   }
   catch{appTerminals=[];appAvailable=false;}
   finally{polling=false;renderAll();}
@@ -218,6 +240,8 @@ async function focus(context) {
     || (settings.created_ms && settings.created_ms!==watch.terminal.created_ms)) {
     send('showAlert',context);return;
   }
+  acknowledge(settings);
+  renderAll();
   const controller=new AbortController(),job={context,current,controller};
   focusJob=job;
   try {
@@ -246,7 +270,7 @@ async function focus(context) {
 function setEnabled(value){
   focusJob?.controller.abort();
   for(const v of instances.values()){v.displayedIdentity=null;v.last='';}
-  epoch++;machines.invalidate();finishedHold.retain(new Map());labelCache.stop();activationLease.stop();enabled=false;
+  epoch++;machines.invalidate();finishedHold.clear();labelCache.stop();activationLease.stop();enabled=false;
   if(value){try{activationLease.start();enabled=true;}catch(error){log(`Start refused: ${error.message}`);}}
   syncWatches();renderAll();if(enabled){pollMachines().then(pollApp);pollApp();}log(enabled?'Started manually':'Stopped');diagnostics();
 }

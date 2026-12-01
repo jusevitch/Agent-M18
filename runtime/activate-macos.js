@@ -1,6 +1,11 @@
 /* Existing-process activation only, with executable + PID + launch-date verification. */
 ObjC.import('Foundation');ObjC.import('AppKit');
-function run(){
+function run(argv){
+ if(argv.length===2&&argv[0]==='--query-frontmost'){
+   const app=$.NSWorkspace.sharedWorkspace.frontmostApplication;
+   const url=app&&app.executableURL;
+   return JSON.stringify({foreground:!!url&&ObjC.unwrap(url.URLByResolvingSymlinksInPath.path)===argv[1]});
+ }
  const input=$.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile;
  if(Number(input.length)>8192)throw Error('Input limit');
  const request=JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(input,$.NSUTF8StringEncoding)));

@@ -22,26 +22,45 @@ export function viewState({enabled, connected, terminal, address, created, appSt
   return state;
 }
 
-// The Mac Studio's observed completion flash lasted about 0.7 seconds.
-export const FINISHED_MIN_MS = 1500;
+// A completion is an unread cue, not a delayed core state.
 export class FinishedHold {
-  constructor() { this.starts = new Map(); }
-  retain(visible) {
-    for (const [address, entry] of this.starts) {
-      if (visible.get(address) !== entry.identity) this.starts.delete(address);
-    }
+  constructor() { this.entries = new Map(); }
+  clear() { this.entries.clear(); }
+  get pending() { return [...this.entries.values()].some(e => !e.acknowledged); }
+  acknowledge(address, identity) {
+    const e = this.entries.get(address);
+    if (e?.identity === identity) e.acknowledged = true;
   }
-  state(address, identity, actual, now) {
-    const prior = this.starts.get(address);
-    const entry = prior?.identity === identity ? prior : null;
-    if (actual === 'done' && identity) {
-      if (!entry) this.starts.set(address, {identity, since: now});
-      return actual;
+  state(address, identity, actual) {
+    let e = this.entries.get(address);
+    if (!identity || (e && e.identity !== identity)) {
+      this.entries.delete(address); e = undefined;
     }
-    if (actual === 'idle' && entry && now - entry.since < FINISHED_MIN_MS) return 'done';
-    this.starts.delete(address);
+    if (actual === 'done' && identity) {
+      if (!e) {
+        if (this.entries.size >= 256) this.entries.delete(this.entries.keys().next().value);
+        e = {identity, acknowledged: false};
+        this.entries.set(address, e);
+      }
+      return e.acknowledged ? 'idle' : 'done';
+    }
+    if (actual === 'idle') {
+      if (e && !e.acknowledged) return 'done';
+      if (e?.acknowledged) this.entries.delete(address);
+    }
+    if (!['idle','unknown','disconnected'].includes(actual)) this.entries.delete(address);
     return actual;
   }
+}
+
+export function focusedTerminal(tree, status, machines=[]) {
+  if (typeof status?.focused_pane !== 'string' || !status.focused_pane) return null;
+  const space = (tree.spaces||[]).filter(s => s.id === status.space && s.active === true);
+  if (space.length !== 1) return null;
+  const tabs = (space[0].tabs||[]).filter(t => t.id === status.tab && t.active === true);
+  if (tabs.length !== 1) return null;
+  const matches = appTerminals({spaces:[{...space[0],tabs}]}, machines).filter(t => t.pane === status.focused_pane);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 export const captions = {
