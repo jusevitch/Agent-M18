@@ -1,20 +1,23 @@
 import net from 'node:net';
 import {EventEmitter} from 'node:events';
+import {StringDecoder} from 'node:string_decoder';
 import {validAddress,validRoute,validAlias,terminalIdentity} from './model.mjs';
 
 // Plain JSON-RPC over the existing user socket. Never starts a core, never listens.
 export function rpc(socketPath, method, params = {}, timeout = 3000) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(socketPath);
-    let buffer = '', settled = false;
+    let buffer = '', settled = false, bytes = 0;
+    const decoder=new StringDecoder('utf8');
     const finish = (error, value) => { if (settled) return; settled=true; socket.destroy(); error ? reject(error) : resolve(value); };
     socket.setTimeout(timeout, () => finish(new Error('Core request timed out')));
     socket.on('error', error => finish(error));
     socket.on('end', () => finish(new Error('Core connection ended')));
     socket.on('connect', () => socket.write(JSON.stringify({jsonrpc:'2.0',id:1,method,params})+'\n'));
     socket.on('data', chunk => {
-      buffer += chunk;
-      if (buffer.length > 2e6) return finish(new Error('Core response too large'));
+      bytes+=chunk.length;
+      if (bytes > 2e6) return finish(new Error('Core response too large'));
+      buffer += decoder.write(chunk);
       const newline=buffer.indexOf('\n'); if (newline<0) return;
       try {const response=JSON.parse(buffer.slice(0,newline));
         if (response.error) return finish(new Error(response.error.message || 'Core request failed'));
@@ -46,8 +49,9 @@ export class MachineRegistry {
       names.add(m.name);ids.add(m.id);machines.push({name:m.name,id:m.id,state:m.state});
     }
     if(this.valid&&now-this.checked>=MACHINE_FRESH_MS)this.invalidate();
+    const previousById=new Map(this.machines.map(m=>[m.id,m]));
     for(const m of machines){
-      const previous=this.machines.find(p=>p.id===m.id);
+      const previous=previousById.get(m.id);
       const wasConnected=this.valid&&previous?.state==='connected';
       if(previous&&wasConnected!==(m.state==='connected'))this.barrier(m.id);
       else if(!previous&&(this.initialized||m.state!=='connected'))this.barrier(m.id);
@@ -81,7 +85,8 @@ export class CoreWatch extends EventEmitter {
     if (this.stopped) return;
     const generation=++this.generation;
     const socket=this.socket=net.createConnection(this.socketPath);
-    let buffer='';
+    let buffer='',bytes=0;
+    const decoder=new StringDecoder('utf8');
     const lost=() => {
       if (generation!==this.generation || this.stopped) return;
       ++this.generation;
@@ -92,11 +97,12 @@ export class CoreWatch extends EventEmitter {
     socket.on('error',lost); socket.on('close',lost);
     socket.on('connect',()=>socket.write(JSON.stringify({jsonrpc:'2.0',id:1,method:'events.subscribe',params:{terminal:this.address}})+'\n'));
     socket.on('data',chunk=>{
-      buffer+=chunk;
-      if (buffer.length>2e6) return lost();
+      bytes+=chunk.length;
+      if (bytes>2e6) return lost();
+      buffer+=decoder.write(chunk);
       let end;
       while((end=buffer.indexOf('\n'))>=0) {
-        const line=buffer.slice(0,end);buffer=buffer.slice(end+1);
+        const line=buffer.slice(0,end);buffer=buffer.slice(end+1);bytes=Math.max(0,bytes-Buffer.byteLength(line)-1);
         try {this.receive(JSON.parse(line),generation);} catch {lost();return;}
       }
     });

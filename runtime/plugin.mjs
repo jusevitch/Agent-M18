@@ -6,6 +6,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {CoreWatch,rpc,readTerminal,MachineRegistry} from './core.mjs';
 import {Pager} from './pager.mjs';
+import {waitForPane} from './focus-retry.mjs';
 import {LabelCache,renderLabelBatch,marqueeOffset,animates,FRAME_MS,TICK_MS,MAX_VISIBLE,ImageBudget,MAX_BUFFERED_BYTES,MAX_IMAGE_BYTES,startRenderLoop} from './ui.mjs';
 import {activationAdapter,instanceId,startedAt} from './platform.mjs';
 import {validateConfig} from './config.mjs';
@@ -21,7 +22,7 @@ const ws=new WebSocket(`ws://127.0.0.1:${args['-port']}`);
 const instances=new Map(), watches=new Map();
 const activation=activationAdapter(config),activationLease=activation.lease;
 const payloadFiles=JSON.parse(fs.readFileSync(path.join(root,'files.json'),'utf8'));
-const codeHashes=Object.fromEntries([...payloadFiles,'runtime-config.json'].map(name=>[name,createHash('sha256').update(fs.readFileSync(path.join(root,name))).digest('hex')]));
+const codeHashes=Object.fromEntries([...payloadFiles,'runtime-config.json',...(process.platform==='darwin'?['runtime-node-path']:[])].map(name=>[name,createHash('sha256').update(fs.readFileSync(path.join(root,name))).digest('hex')]));
 let selectedProfile=null;
 function refreshProfile(){
   try{selectedProfile=JSON.parse(fs.readFileSync(config.deviceProfile,'utf8')).selected_profile;}catch{selectedProfile=null;}
@@ -35,7 +36,7 @@ let enabled=false,appTerminals=[],appAvailable=false,polling=false,ending=false,
 const animationStarted=performance.now();
 const imageBudget=new ImageBudget();
 const machines=new MachineRegistry();
-let machinePolling=null;
+let machinePolling=null, focusJob=null;
 const labelCache=new LabelCache({render:(labels,options)=>renderLabelBatch(labels,{...options,python:config.python}),onChange:()=>renderAll()});
 const lcdInstances=()=>activeInstances().filter(([,v])=>!['prev','next'].includes(v.settings.pageRole)).slice(0,MAX_VISIBLE);
 const paged=()=>activeInstances().some(([,v])=>v.settings.pageRole);
@@ -76,6 +77,11 @@ function diagnostics() {
   try{fs.writeFileSync(target+'.tmp',JSON.stringify(data,null,2),{mode:0o600});fs.renameSync(target+'.tmp',target);}
   catch(error){if(!ending)log(`Diagnostics unavailable: ${error.code||'write failed'}`);}
 }
+let diagnosticTimer=null;
+function scheduleDiagnostics(){
+  if(diagnosticTimer!==null||ending)return;
+  diagnosticTimer=setTimeout(()=>{diagnosticTimer=null;diagnostics();},200);
+}
 function syncWatches() {
   const needed=new Map(enabled?lcdInstances().map(([,v])=>settingsFor(v)).filter(s=>validRoute(s.terminal)).map(s=>[s.terminal,`${terminalIdentity(s)}:${machines.generation(s)}`]):[]);
   for(const [address,watch] of watches)if(!needed.has(address)||watch.boundIdentity!==needed.get(address)){watch.stop();watches.delete(address);}
@@ -98,10 +104,11 @@ function frameCandidate(context,v,index,now){
   const offset=animated&&labelArt?.width?marqueeOffset(labelArt.width,terminalIdentity(settings),now,animationStarted):0;
   const displayedIdentity=settings.terminal?terminalIdentity(settings):null;
   const remoteConnected=machines.connected(settings,now);
-  const semantic=JSON.stringify([displayedIdentity,state,label,labelArt?.png||labelArt?.error||'',!!settings.remote,remoteConnected]);
+  const semantic=JSON.stringify([displayedIdentity,state,label,!!settings.remote,remoteConnected]);
+  const artChanged=labelArt!==v.lastArt;
   const signature=JSON.stringify([semantic,frame,offset]);
-  if(signature===v.last)return null;
-  return {context,v,index,lastSent:v.lastSent,urgent:semantic!==v.lastSemantic||!v.last,settings,state,label,labelArt,
+  if(!artChanged&&signature===v.last)return null;
+  return {context,v,index,lastSent:v.lastSent,urgent:artChanged||semantic!==v.lastSemantic||!v.last,settings,state,label,labelArt,
     animated,frame,offset,displayedIdentity,semantic,signature,remoteConnected};
 }
 function renderTick(now=performance.now()){
@@ -110,7 +117,7 @@ function renderTick(now=performance.now()){
   for(const item of imageBudget.select(candidates,now,ws.bufferedAmount||0)){
     const {context,v,settings,state,label,labelArt,animated,frame,offset,displayedIdentity,semantic,signature,remoteConnected}=item;
     if(!send('setImage',context,{image:'data:image/svg+xml;base64,'+Buffer.from(renderSvg(state,label,frame,{labelArt,offset,remote:settings.remote,remoteConnected})).toString('base64'),target:0}))continue;
-    v.last=signature;v.lastSemantic=semantic;v.lastSent=now;v.displayedIdentity=animated?displayedIdentity:null;
+    v.last=signature;v.lastArt=labelArt;v.lastSemantic=semantic;v.lastSent=now;v.displayedIdentity=animated?displayedIdentity:null;
     if(v.state!==state){v.state=state;log(`${settings.terminal||'unassigned'}: ${state}`);}
   }
 }
@@ -120,7 +127,7 @@ function renderAll(){
   const labels=enabled&&appAvailable?visible.map(([,v])=>presentationFor(v)).filter(p=>animates(p.state)).map(p=>p.label):[];
   if(labels.length)labelCache.ensure(labels);else labelCache.stop();
   // Only the shared bounded scheduler emits images; events coalesce to latest state.
-  diagnostics();
+  scheduleDiagnostics();
 }
 
 function inspector(context){const v=instances.get(context);send('sendToPropertyInspector',context,{enabled,appAvailable,terminals:appTerminals,settings:v?settingsFor(v):{},pageRole:v?.settings.pageRole,page:pager.page+1,pages:pager.pages});}
@@ -192,7 +199,8 @@ async function pollApp() {
 async function focus(context) {
   const v=instances.get(context);if(!v)return;
   const settings=settingsFor(v),address=settings.terminal,watch=watches.get(address);
-  if(v.focusing)return;
+  if(focusJob?.context===context&&!focusJob.controller.signal.aborted&&focusJob.current())return;
+  focusJob?.controller.abort();
   const sequence=++focusSequence,displayedIdentity=terminalIdentity(settings),machineGeneration=machines.generation(settings),watchGeneration=watch?.generation;
   // Status evidence controls UNKNOWN/DONE, not whether a verified live pane can be selected.
   // A connection-generation change still cancels this pending click across asynchronous reads.
@@ -207,22 +215,20 @@ async function focus(context) {
     || (settings.created_ms && settings.created_ms!==watch.terminal.created_ms)) {
     send('showAlert',context);return;
   }
-  v.focusing=true;
+  const controller=new AbortController(),job={context,current,controller};
+  focusJob=job;
   try {
-    // Native application activation; no keyboard injection, prompt sending, or shell strings.
-    let found=false;
-    for(let i=0;i<10;i++){
-      try{const {stdout}=await run(config.app,['ls'],{timeout:2000,maxBuffer:2e6});
-        if(discoverTerminals(JSON.parse(stdout),machines.machines).some(t=>t.address===address&&t.machineId===settings.machineId)){found=true;break;}}
-      catch{}
-      await new Promise(resolve=>setTimeout(resolve,200));
-    }
+    const found=await waitForPane(async (timeout,signal)=>{
+      const {stdout}=await run(config.app,['ls'],{timeout,signal,maxBuffer:2e6});
+      return discoverTerminals(JSON.parse(stdout),machines.machines).some(t=>t.address===address&&t.machineId===settings.machineId);
+    },current,{signal:controller.signal});
+    if(found===null)return;
     if(!found)throw new Error('Terminal has no pane in the local Herdr app');
     if(!current())return; // Stop, page change, replacement or removal cancels pending focus.
     const fresh=await readTerminal(config.coreSocket,address);
     if(settings.remote)await pollMachines(true);
     if(!current() || fresh?.state!=='live' || fresh.created_ms!==settings.created_ms)return;
-    await run(config.app,['do','agent.focus','--terminal',address],{timeout:3000,maxBuffer:2e6});
+    await run(config.app,['do','agent.focus','--terminal',address],{timeout:3000,signal:controller.signal,maxBuffer:2e6});
     if(!current())return;
     const focusResult={terminal:address,time:new Date().toISOString(),result:'selected',activation:'selected-only'};
     diagnostics.lastFocus=focusResult;
@@ -231,14 +237,15 @@ async function focus(context) {
       catch(error){focusResult.activation='failed';focusResult.activationError=error.message.split('\n')[0];send('showAlert',context);log(`Session selected, but ${focusResult.activationError}`);}
     }
     await pollApp();log(`Selected ${address}`);
-  } catch(error){diagnostics.lastFocus={terminal:address,time:new Date().toISOString(),result:'failed'};send('showAlert',context);log(`Focus failed for ${address}: ${error.message.split('\n')[0]}`);}
-  finally{v.focusing=false;diagnostics();}
+  } catch(error){if(!current()||controller.signal.aborted)return;diagnostics.lastFocus={terminal:address,time:new Date().toISOString(),result:'failed'};send('showAlert',context);log(`Focus failed for ${address}: ${error.message.split('\n')[0]}`);}
+  finally{if(focusJob===job)focusJob=null;diagnostics();}
 }
 function setEnabled(value){
+  focusJob?.controller.abort();
   for(const v of instances.values()){v.displayedIdentity=null;v.last='';}
   epoch++;machines.invalidate();labelCache.stop();activationLease.stop();enabled=false;
   if(value){try{activationLease.start();enabled=true;}catch(error){log(`Start refused: ${error.message}`);}}
-  syncWatches();renderAll();if(enabled){pollMachines().then(pollApp);pollApp();}log(enabled?'Started manually':'Stopped');
+  syncWatches();renderAll();if(enabled){pollMachines().then(pollApp);pollApp();}log(enabled?'Started manually':'Stopped');diagnostics();
 }
 ws.addEventListener('open',()=>{ws.send(JSON.stringify({event:args['-registerEvent']||'registerPlugin',uuid:DIRECTORY}));log('Connected to OpenDeck; waiting for manual Start');diagnostics();});
 ws.addEventListener('message',async ({data})=>{
@@ -261,7 +268,7 @@ ws.addEventListener('message',async ({data})=>{
     } else if(e.event==='willDisappear'){instances.delete(e.context);syncWatches();renderAll();}
     else if(e.event==='keyDown'){
       const role=instances.get(e.context)?.settings.pageRole;
-      if(['prev','next'].includes(role)){if(enabled&&active(e.context)){pager.move(role==='next'?1:-1);syncWatches();renderAll();}}
+      if(['prev','next'].includes(role)){if(enabled&&active(e.context)){pager.move(role==='next'?1:-1);if(focusJob&&!focusJob.current())focusJob.controller.abort();syncWatches();renderAll();}}
       else await focus(e.context);
     }
     else if(e.event==='propertyInspectorDidAppear')inspector(e.context);
@@ -285,7 +292,7 @@ ws.addEventListener('message',async ({data})=>{
 const stopImageLoop=startRenderLoop(renderTick);
 const appTimer=setInterval(pollApp,1000);
 const machineTimer=setInterval(pollMachines,1000);
-function shutdown(){if(ending)return;ending=true;enabled=false;machines.invalidate();labelCache.dispose();activationLease.stop();for(const w of watches.values())w.stop();renderAll();stopImageLoop();clearInterval(appTimer);clearInterval(machineTimer);ws.close();setTimeout(()=>process.exit(0),100).unref();}
+function shutdown(){if(ending)return;ending=true;enabled=false;focusJob?.controller.abort();if(diagnosticTimer!==null)clearTimeout(diagnosticTimer);diagnostics();machines.invalidate();labelCache.dispose();activationLease.stop();for(const w of watches.values())w.stop();renderAll();stopImageLoop();clearInterval(appTimer);clearInterval(machineTimer);ws.close();setTimeout(()=>process.exit(0),100).unref();}
 ws.addEventListener('close',shutdown);ws.addEventListener('error',()=>log('OpenDeck connection error'));
 process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
 

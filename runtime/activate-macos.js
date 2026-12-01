@@ -15,7 +15,13 @@ function run(){
  const same=()=>!app.isTerminated&&Number(app.processIdentifier)===pid&&app.launchDate&&Number(app.launchDate.timeIntervalSince1970)===started&&canonical(app.executableURL)===request.executable;
  if(!same())return JSON.stringify({result:'not-active'});
  if(app.isActive)return JSON.stringify({result:'already-active'});
- app.activateWithOptions($.NSApplicationActivateIgnoringOtherApps);
- $.NSThread.sleepForTimeInterval(0.15);
- return JSON.stringify({result:same()&&app.isActive?'activated':'not-active'});
+ const options=$.NSProcessInfo.processInfo.operatingSystemVersion.majorVersion>=14?0:$.NSApplicationActivateIgnoringOtherApps;
+ app.activateWithOptions(options);
+ // NSRunningApplication caches volatile properties until the main run loop runs.
+ for(let i=0;i<10;i++){
+   $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.05));
+   if(!same())break;
+   if(app.isActive)return JSON.stringify({result:'activated'});
+ }
+ return JSON.stringify({result:'not-active'});
 }

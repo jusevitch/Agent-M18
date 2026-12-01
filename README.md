@@ -21,8 +21,8 @@ The integration requires an existing Herdr app/core, OpenDeck, the separate M18 
 | Evidence | Scope |
 | --- | --- |
 | Linux development and tests | Ubuntu 26.04.1 LTS, x86_64, GNOME 50.1; tests run with Node 25.2.1 |
-| Protocol and package references | Herdr app 0.1.11 / core 0.1.16, OpenDeck 2.14.2, M18 device plugin 0.2.0 |
-| Later navigation check | Herdr app 0.1.12, including existing remote plain shells |
+| Protocol and package references | Herdr app 0.1.21 / core 0.1.26, OpenDeck 2.14.2, M18 device plugin 0.2.0 |
+| Later navigation check | Herdr app 0.1.22, including existing remote plain shells |
 | Physical use | The maintained Linux prototype was used with an M18; the portable package's separate plugin identity has not been installed and physically accepted on the development machine |
 | macOS and Windows | Archives and platform contracts are tested from Linux; native rendering, activation and hardware operation are untested |
 

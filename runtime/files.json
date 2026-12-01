@@ -11,6 +11,8 @@
   "label-macos.js",
   "activate-windows.ps1",
   "activate-macos.js",
+  "launch-macos.sh",
+  "focus-retry.mjs",
   "activation.mjs",
   "activation-auth.mjs",
   "activation-client.py",

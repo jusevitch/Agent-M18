@@ -14,7 +14,7 @@ The parent prototype's physical Linux success does not substitute for installing
 
 ## Prerequisites
 
-All platforms require Node.js 22+, an existing Herdr app/core, OpenDeck and the M18 device plugin. They are external prerequisites, not redistributed dependencies. OpenDeck's GUI environment must find `node`; a terminal-only PATH setting may not reach it. Start Herdr yourself before enabling monitoring. The plugin never installs a provider or starts a model.
+All platforms require Node.js 22+, an existing Herdr app/core, OpenDeck and the M18 device plugin. They are external prerequisites, not redistributed dependencies. On macOS the bootstrap pins the Node executable it is running under; on Linux and Windows OpenDeck must find Node on its process PATH. Start Herdr yourself before enabling monitoring. The plugin never installs a provider or starts a model.
 
 Linux additionally needs Python 3 and system `pango-1.0`, `pangocairo-1.0`, `cairo`, `gobject-2.0` and GLib libraries. Python GI is needed only by the optional D-Bus activation client. The renderer uses ctypes and does not require Pycairo/GI Cairo. The optional Shell helper currently declares GNOME 50 and only accepts native Wayland Herdr windows with app ID `herdr-app.desktop` and a securely configured canonical executable.
 
@@ -24,7 +24,7 @@ macOS uses installed `/usr/bin/osascript` with JXA/Foundation/AppKit for text an
 
 Herdr core 0.1.16 uses Windows named pipes, compatible with Node's local IPC. Its default is `\\.\pipe\herdr-core-<ASCII-alphanumeric USERNAME>-<session>.sock`; an explicit HC_SOCKET/custom config endpoint may override it. Unix uses XDG_RUNTIME_DIR, else an existing `/run/user/<uid>`, else its state directory. See [Windows implementation](https://github.com/herdrdev/herdr-core/blob/v0.1.16/crates/herdr-core/src/platform/windows.rs), [Unix implementation](https://github.com/herdrdev/herdr-core/blob/v0.1.16/crates/herdr-core/src/platform/unix.rs), and [path/session rules](https://github.com/herdrdev/herdr-core/blob/v0.1.16/crates/herdr-core/src/paths.rs). The app CLI handles its own separate control transport.
 
-OpenDeck 2.14.2 recognizes `.js/.mjs/.cjs` CodePath entries and launches system Node; `.streamDeckPlugin` is a ZIP rooted at the plugin directory. The bootstrap archive additionally configures user-specific paths and a new profile; importing the unconfigured plugin alone is insufficient. [OpenDeck source](https://github.com/nekename/OpenDeck/tree/v2.14.2/src-tauri/src/plugins).
+OpenDeck 2.14.2 recognizes `.js/.mjs/.cjs` CodePath entries and launches system Node; macOS uses the native executable dispatch for the packaged shell launcher; `.streamDeckPlugin` is a ZIP rooted at the plugin directory. The bootstrap archive additionally configures user-specific paths and a new profile; importing the unconfigured plugin alone is insufficient. [OpenDeck source](https://github.com/nekename/OpenDeck/tree/v2.14.2/src-tauri/src/plugins).
 
 Windows measurement uses the same GenericTypographic StringFormat and anti-alias mode for measurement/drawing, avoiding a character-count estimate. [Graphics.MeasureString documentation](https://learn.microsoft.com/en-us/dotnet/api/system.drawing.graphics.measurestring?view=netframework-4.8). Apple uses AppKit attributed-string bounds and bitmap PNG output. [NSBitmapImageRep](https://developer.apple.com/documentation/appkit/nsbitmapimagerep?language=objc).
 

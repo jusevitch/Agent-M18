@@ -19,6 +19,9 @@ jobs:
           node-version: '22'
       - name: Platform-independent packaging contracts
         run: node --test tests/packaging/package.test.mjs
+      - name: macOS preflight contracts
+        if: runner.os == 'macOS'
+        run: node --test tests/runtime/macos-preflight.test.mjs
       - name: Build source archives without publishing
         run: node scripts/build.mjs
   linux-runtime:

@@ -6,7 +6,7 @@ The canonical Linux runbook is [../INSTALL.md](../INSTALL.md). It covers authori
 
 The archives contain portable JavaScript and native text/activation adapters, not signed native installers. **Native macOS and Windows execution and hardware behavior are untested.** The separate M18 device plugin describes macOS support as best effort and Windows as untested. Review [PLATFORMS.md](PLATFORMS.md) before relying on either package.
 
-Install Herdr app/core, OpenDeck, its M18 device plugin, and Node.js 22+ separately. Node must be on the OpenDeck GUI process PATH. macOS text rendering uses system JXA/AppKit; Windows uses Windows PowerShell/.NET System.Drawing. These platforms do not use the Linux Python renderer. No prerequisite, provider or device permission is installed by this project.
+Install Herdr app/core, OpenDeck, its M18 device plugin, and Node.js 22+ separately. On macOS the installer pins the absolute path of the Node executable used to run it, so Finder-launched OpenDeck does not need your shell PATH. If that Node installation is removed or moved, use the documented rollback and reinstall with the replacement Node. Windows still requires Node on the OpenDeck process PATH. macOS text rendering uses system JXA/AppKit; Windows uses Windows PowerShell/.NET System.Drawing. These platforms do not use the Linux Python renderer. No prerequisite, provider or device permission is installed by this project.
 
 Default OpenDeck configuration directories are `~/Library/Application Support/opendeck` on macOS and `%APPDATA%\opendeck` on Windows. Use `--config-dir` for a verified custom location and keep it consistent for all commands. OpenDeck must already have created the intended device/profile tree. Multiple M18 devices require an explicit `--device` choice. Use `--core-socket` for a custom local endpoint; Windows core uses a named pipe.
 
@@ -14,7 +14,7 @@ Verify the OS ZIP against a checksum obtained through a trusted channel before e
 
 ## macOS bootstrap
 
-**Current directory:** the extracted `herdr-m18-integration-0.1.1-macos` folder. Replace the example app path with the actual executable.
+**Current directory:** the extracted `herdr-m18-integration-0.1.2-macos` folder. Replace the example app path with the actual executable.
 
 ```sh
 sh install.sh doctor --app /Applications/Herdr.app/Contents/MacOS/herdr-app
@@ -25,7 +25,7 @@ sh install.sh install --app /Applications/Herdr.app/Contents/MacOS/herdr-app --o
 
 ## Windows bootstrap
 
-**Current directory:** the extracted `herdr-m18-integration-0.1.1-windows` folder. Run only if existing policy permits the reviewed unsigned wrapper.
+**Current directory:** the extracted `herdr-m18-integration-0.1.2-windows` folder. Run only if existing policy permits the reviewed unsigned wrapper.
 
 ```powershell
 .\install.ps1 doctor --app 'C:\absolute\path\herdr-app.exe'

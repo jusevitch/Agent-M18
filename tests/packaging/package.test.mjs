@@ -15,7 +15,7 @@ async function fixture(run){const dir=fs.mkdtempSync(path.join(WORK,'packaging-'
 function hashes(root){return Object.fromEntries(walkFiles(root).map(name=>[name,sha256(regular(path.join(root,name)))]));}
 
 test('deterministic ZIPs, native single-root manifest and explicit payload contract',async()=>fixture(async({dir,output,pkg})=>{
- const first=build({output}),second=build({output:path.join(dir,'second')});assert.deepEqual(first.artifacts,second.artifacts);assert.equal(Object.keys(first.artifacts).length,5);const release=JSON.parse(regular(path.join(pkg,'release.json')));assert.equal(release.uuid,'local.herdr.m18.integration');assert.ok(!Object.keys(release.pluginFiles).some(name=>name==='runtime-config.json'||name.startsWith('gnome-helper/')));const m=manifest();assert.deepEqual([m.CodePathLin,m.CodePathMac,m.CodePathWin],['plugin.mjs','plugin.mjs','plugin.mjs']);assert.ok(regular(path.join(output,'herdr-m18-integration-'+VERSION+'.streamDeckPlugin')).includes(Buffer.from(DIRECTORY+'/plugin.mjs')));assert.throws(()=>zip({'../escape':'bad'}));
+ const first=build({output}),second=build({output:path.join(dir,'second')});assert.deepEqual(first.artifacts,second.artifacts);assert.equal(Object.keys(first.artifacts).length,5);const release=JSON.parse(regular(path.join(pkg,'release.json')));assert.equal(release.uuid,'local.herdr.m18.integration');assert.ok(!Object.keys(release.pluginFiles).some(name=>name==='runtime-config.json'||name.startsWith('gnome-helper/')));const m=manifest();assert.deepEqual([m.CodePathLin,m.CodePathMac,m.CodePathWin],['plugin.mjs','launch-macos.sh','plugin.mjs']);assert.ok(regular(path.join(output,'herdr-m18-integration-'+VERSION+'.streamDeckPlugin')).includes(Buffer.from(DIRECTORY+'/plugin.mjs')));assert.throws(()=>zip({'../escape':'bad'}));
 }));
 test('dry-run is mutation-free, pin tampering fails, install and rollback own only new files',async()=>fixture(async({config,opts,plan})=>{
  const before=hashes(config),p=await plan();assert.equal(install(p,{dryRun:true}).dryRun,true);assert.deepEqual(hashes(config),before);await assert.rejects(planInstall({...opts,'manifest-sha256':'0'.repeat(64)}),/pin mismatch/);assert.throws(()=>install(p),/Close OpenDeck/);install(p,{closed:true});assert.equal(JSON.parse(regular(path.join(config,'profiles','18-SYNTHETIC.json'))).selected_profile,'Unrelated');const profile=JSON.parse(regular(p.profile));assert.equal(profile.keys.filter(Boolean).length,17);assert.equal(profile.keys[15].settings.pageRole,'prev');assert.equal(profile.keys[17].settings.pageRole,'next');assert.equal(profile.keys[16],null);await assert.rejects(plan(),/overwritten/);const result=rollback(config,{closed:true});assert.equal(result.removed,true);assert.ok(fs.existsSync(path.join(result.backup,DIRECTORY,'runtime-config.json')));assert.equal(regular(path.join(config,'preserve.txt')).toString(),'unrelated user data');assert.ok(!fs.existsSync(p.plugin));
@@ -41,3 +41,15 @@ test('manual Start never sends a hidden link when reload has no verified fresh i
 test('platform paths and custom core socket detection use only local metadata',()=>{
  assert.equal(defaultConfigDir('linux',{XDG_CONFIG_HOME:'/synthetic/config'},'/unused'),'/synthetic/config/opendeck');assert.equal(defaultConfigDir('darwin',{},'/synthetic/home'),'/synthetic/home/Library/Application Support/opendeck');assert.equal(defaultConfigDir('win32',{APPDATA:'C:\\Synthetic\\Roaming'},'C:\\Unused'),'C:\\Synthetic\\Roaming\\opendeck');const dir=fs.mkdtempSync(path.join(WORK,'toml-'));try{fs.mkdirSync(path.join(dir,'herdr-core'));fs.writeFileSync(path.join(dir,'herdr-core','config.toml'),'# synthetic\nsocket = "/synthetic/custom.sock"\n');assert.equal(hasCustomCoreSocket({platform:'linux',env:{XDG_CONFIG_HOME:dir},home:'/unused'}),true);}finally{fs.rmSync(dir,{recursive:true});}
 });
+test('macOS dry run and install pin the exact Node executable without modifying the existing profile',{skip:process.platform==='win32'},async()=>fixture(async({output,config,opts})=>{
+ const pkg=path.join(output,'releases','herdr-m18-integration-'+VERSION+'-macos');
+ const p=await planInstall({...opts,package:pkg,'manifest-sha256':sha256(regular(path.join(pkg,'release.json')))}, {platform:'darwin'});
+ const before=hashes(config);install(p,{dryRun:true});assert.deepEqual(hashes(config),before);
+ install(p,{closed:true});
+ const bytes=regular(path.join(p.plugin,'runtime-node-path'));
+ assert.equal(bytes.toString(),fs.realpathSync(process.execPath)+'\n');
+ assert.equal(sha256(bytes),p.owned['runtime-node-path']);
+ assert.equal(fs.statSync(path.join(p.plugin,'runtime-node-path')).mode&0o777,0o600);
+ assert.equal(JSON.parse(regular(p.deviceProfile)).selected_profile,'Unrelated');
+ assert.equal(rollback(config,{closed:true}).removed,true);
+}));

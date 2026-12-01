@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {EventEmitter} from 'node:events';
+import {waitForPane} from '../../runtime/focus-retry.mjs';
 export const settle=async()=>{for(let i=0;i<8;i++)await new Promise(resolve=>setImmediate(resolve));};
 export async function focusFixture(runtime){
  const model=await import(new URL('model.mjs',runtime)),ui=await import(new URL('ui.mjs',runtime));
@@ -33,7 +34,7 @@ export async function focusFixture(runtime){
  const readTerminal=async(endpoint,address)=>{if(model.validAddress(address))return rpc(endpoint,'terminal.get',{terminal:address});const value=await rpc(endpoint,'events.subscribe',{terminal:address});return value.terminals.find(t=>t.address===address)||null;};
  const run=async(_app,args)=>{if(args[0]==='ls')return {stdout:JSON.stringify(tree())};assert.deepEqual(Array.from(args.slice(0,3)),['do','agent.focus','--terminal']);state.focusCalls.push(args.at(-1));return {stdout:'{}'};};
  const context={...model,...ui,fs:fakeFs,path,fileURLToPath,createHash,execFile(){},promisify:()=>run,
-  discoverTerminals:model.appTerminals,CoreWatch:Watch,MachineRegistry,Pager,LabelCache:Labels,ActivationLease:Lease,activateHerdr:async()=> 'activated',activationAdapter:()=>({lease:new Lease(),activate:async()=> 'activated'}),instanceId:'fixture-instance',startedAt:'fixture-start',validateConfig:value=>value,rpc,readTerminal,WebSocket:Socket,performance:{now:()=>state.now},Buffer,URL,TextEncoder,console:{log(){}},process:{argv:['node','plugin','-port','1','-pluginUUID',model.DIRECTORY],env:{},pid:1,on(){},exit(){}},
+  discoverTerminals:model.appTerminals,CoreWatch:Watch,MachineRegistry,Pager,LabelCache:Labels,ActivationLease:Lease,activateHerdr:async()=> 'activated',activationAdapter:()=>({lease:new Lease(),activate:async()=> 'activated'}),instanceId:'fixture-instance',startedAt:'fixture-start',validateConfig:value=>value,rpc,readTerminal,WebSocket:Socket,performance:{now:()=>state.now},Buffer,AbortController,waitForPane,URL,TextEncoder,console:{log(){}},process:{argv:['node','plugin','-port','1','-pluginUUID',model.DIRECTORY],env:{},pid:1,on(){},exit(){}},
   setInterval(fn,ms){const id=next++;timers.set(id,{fn,ms,due:state.now+ms,repeat:true});return id;},clearInterval:id=>timers.delete(id),
   setTimeout(fn,ms){const id={unref:()=>timers.delete(id)};timers.set(id,{fn,ms,due:state.now+ms});return id;},clearTimeout:id=>timers.delete(id),spawn(){throw Error('Fixture cannot launch an app');}};
  context.startRenderLoop=fn=>ui.startRenderLoop(fn,{now:()=>state.now,setTimer:context.setTimeout,clearTimer:context.clearTimeout});

@@ -12,7 +12,7 @@ export function marqueeOffset(width,identity,now,started=0){
 }
 export function renderLabelBatch(labels,{signal,spawnImpl=spawn,platform=process.platform,python}={}){
   return new Promise((resolve,reject)=>{
-    let child,output='',bytes=0,settled=false;
+    let child,bytes=0,settled=false;const output=[];
     const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);if(error){child?.kill();reject(error);}else resolve(result);};
     const abort=()=>finish(new Error('Label rendering canceled'));
     const timer=setTimeout(()=>finish(new Error('Label rendering timeout')),5000);
@@ -23,12 +23,12 @@ export function renderLabelBatch(labels,{signal,spawnImpl=spawn,platform=process
       child=spawnImpl(command,args,{stdio:['pipe','pipe','pipe'],windowsHide:true});
       child.on('error',()=>finish(new Error('Label renderer unavailable')));
       child.stdin.on('error',()=>finish(new Error('Label renderer input failed')));
-      child.stdout.on('data',chunk=>{bytes+=chunk.length;if(bytes>2*1024*1024)finish(new Error('Label output limit'));else output+=chunk.toString('utf8');});
+      child.stdout.on('data',chunk=>{bytes+=chunk.length;if(bytes>2*1024*1024)finish(new Error('Label output limit'));else output.push(chunk);});
       child.stderr.on('data',chunk=>{bytes+=chunk.length;if(bytes>2*1024*1024)finish(new Error('Label output limit'));});
       child.on('close',code=>{
         if(code!==0){finish(new Error('Label renderer failed'));return;}
         try{
-          const result=JSON.parse(output);
+          const result=JSON.parse(Buffer.concat(output).toString('utf8'));
           if(!Array.isArray(result)||result.length!==labels.length)throw Error();
           for(let i=0;i<result.length;i++){
             const item=result[i];
