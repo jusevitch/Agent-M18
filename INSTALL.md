@@ -1,5 +1,7 @@
 # Linux installation runbook
 
+**On a Mac?** Use the [macOS installation guide](INSTALL-MACOS.md). For Windows, see the [experimental instructions](docs/INSTALL.md#windows-bootstrap).
+
 This guide installs the portable `local.herdr.m18.integration.sdPlugin` into an existing user's OpenDeck configuration. It creates a separate **Herdr Integration** profile and starts with monitoring off. It does not adopt the earlier prototype, upgrade an existing installation in place, install dependencies, or configure remote computers.
 
 Run commands as the desktop user, from that user's graphical session. Do not use root or `sudo`. For an agent, first establish what the user has authorized. Installation does not by itself authorize new system packages, udev rules, broader file/device permissions, GNOME extensions, logout, or interruption of another application. Ask only for actions not already authorized. Do not close Herdr terminals, disconnect remote computers, launch agents, or send terminal commands as an installation test.

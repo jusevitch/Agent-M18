@@ -2,7 +2,7 @@
 
 This OpenDeck plugin puts Herdr terminals on the VSDInside/Mirabox M18. Each key shows a terminal's space and tab name, its reported state, and whether it belongs to a remote computer. Pressing the key selects that existing terminal in the local Herdr app. Plain shells are selectable too; an AI agent is not required.
 
-**For Linux installation, follow [INSTALL.md](INSTALL.md).** It is a step-by-step runbook for people and agents, including verification, optional foreground activation, and removal. [Other-platform notes](docs/INSTALL.md) cover macOS and the experimental Windows build.
+**Install:** [macOS](INSTALL-MACOS.md) · [Linux](INSTALL.md) · [Windows (experimental)](docs/INSTALL.md#windows-bootstrap). Use the generated archive for your platform, not the raw source folder.
 
 ## Display and navigation
 

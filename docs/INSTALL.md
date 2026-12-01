@@ -12,16 +12,9 @@ Default OpenDeck configuration directories are `~/Library/Application Support/op
 
 Verify the OS ZIP against a checksum obtained through a trusted channel before extraction. macOS can use `shasum -a 256 FILE`; Windows can use `Get-FileHash FILE -Algorithm SHA256`. Compare the entire value. The extracted wrapper embeds the release-manifest hash, and installation verifies the payload against it. Preserve the verified release directory.
 
-## macOS bootstrap
+## macOS installation
 
-**Current directory:** the extracted `herdr-m18-integration-0.1.5-macos` folder. Replace the example app path with the actual executable.
-
-```sh
-sh install.sh doctor --app /Applications/Herdr.app/Contents/MacOS/Herdr
-sh install.sh install --app /Applications/Herdr.app/Contents/MacOS/Herdr --dry-run
-# Close OpenDeck only when that interruption is authorized.
-sh install.sh install --app /Applications/Herdr.app/Contents/MacOS/Herdr --opendeck-closed
-```
+Follow the [macOS installation guide](../INSTALL-MACOS.md) for the complete source-to-OpenDeck procedure.
 
 ## Windows bootstrap
 
