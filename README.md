@@ -1,4 +1,4 @@
-# Herdr M18 integration
+# Agent M18
 
 An OpenDeck plugin that turns a VSDInside/Mirabox M18 into a dashboard for Herdr. See what your local and remote agents are doing, then press a key to select that terminal in Herdr. Plain shells work too.
 
