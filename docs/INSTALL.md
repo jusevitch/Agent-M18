@@ -4,7 +4,7 @@ The canonical Linux runbook is [../INSTALL.md](../INSTALL.md). It covers authori
 
 ## macOS and Windows status
 
-The archives contain portable JavaScript and native text/activation adapters, not signed native installers. **Native macOS and Windows execution and hardware behavior are untested.** The separate M18 device plugin describes macOS support as best effort and Windows as untested. Review [PLATFORMS.md](PLATFORMS.md) before relying on either package.
+The archives contain portable JavaScript and native text/activation adapters, not signed native installers. Apple Silicon installation and the native label worker have been verified. Windows native execution and full hardware acceptance remain untested. The separate M18 device plugin describes macOS support as best effort and Windows as untested. Review [PLATFORMS.md](PLATFORMS.md) before relying on either package.
 
 Install Herdr app/core, OpenDeck, its M18 device plugin, and Node.js 22+ separately. On macOS the installer pins the absolute path of the Node executable used to run it, so Finder-launched OpenDeck does not need your shell PATH. If that Node installation is removed or moved, use the documented rollback and reinstall with the replacement Node. Windows still requires Node on the OpenDeck process PATH. macOS text rendering uses system JXA/AppKit; Windows uses Windows PowerShell/.NET System.Drawing. These platforms do not use the Linux Python renderer. No prerequisite, provider or device permission is installed by this project.
 
@@ -14,18 +14,18 @@ Verify the OS ZIP against a checksum obtained through a trusted channel before e
 
 ## macOS bootstrap
 
-**Current directory:** the extracted `herdr-m18-integration-0.1.2-macos` folder. Replace the example app path with the actual executable.
+**Current directory:** the extracted `herdr-m18-integration-0.1.5-macos` folder. Replace the example app path with the actual executable.
 
 ```sh
-sh install.sh doctor --app /Applications/Herdr.app/Contents/MacOS/herdr-app
-sh install.sh install --app /Applications/Herdr.app/Contents/MacOS/herdr-app --dry-run
+sh install.sh doctor --app /Applications/Herdr.app/Contents/MacOS/Herdr
+sh install.sh install --app /Applications/Herdr.app/Contents/MacOS/Herdr --dry-run
 # Close OpenDeck only when that interruption is authorized.
-sh install.sh install --app /Applications/Herdr.app/Contents/MacOS/herdr-app --opendeck-closed
+sh install.sh install --app /Applications/Herdr.app/Contents/MacOS/Herdr --opendeck-closed
 ```
 
 ## Windows bootstrap
 
-**Current directory:** the extracted `herdr-m18-integration-0.1.2-windows` folder. Run only if existing policy permits the reviewed unsigned wrapper.
+**Current directory:** the extracted `herdr-m18-integration-0.1.5-windows` folder. Run only if existing policy permits the reviewed unsigned wrapper.
 
 ```powershell
 .\install.ps1 doctor --app 'C:\absolute\path\herdr-app.exe'
@@ -38,7 +38,7 @@ The project does not bypass or change PowerShell execution policy. An agent must
 
 ## Operation and removal
 
-The default activation mode is select-only. `--activation-mode native` is an explicit macOS/Windows install option; the untested native APIs can deny foreground activation. It must be included in both dry-run and install commands if selected. There is no automatic mode change after installation.
+The default activation mode is select-only. `--activation-mode native` is an explicit macOS/Windows install option; the native APIs can deny foreground activation. It must be included in both dry-run and install commands if selected. There is no automatic mode change after installation.
 
 Installation creates a new plugin/profile and refuses collisions; it is not an in-place updater. `--opendeck-closed` is the caller's assertion, not process detection. After successful installation, reopen OpenDeck and Herdr and use the platform wrapper's `start`, `status` and `stop` commands. Start reloads the plugin and changes the selected profile; Stop pauses monitoring only. Status reads a potentially stale saved file. `--opendeck` accepts an explicit existing OpenDeck executable; `--config-dir` must remain consistent.
 

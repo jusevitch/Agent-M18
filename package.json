@@ -1,6 +1,6 @@
 {
   "name": "herdr-m18-integration",
-  "version": "0.1.2",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "description": "Local Herdr session controls for OpenDeck and M18",

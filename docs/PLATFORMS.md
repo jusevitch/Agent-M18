@@ -3,14 +3,14 @@
 | Capability | Linux | macOS | Windows |
 | --- | --- | --- | --- |
 | Bootstrap archive and payload hashes | Built and fixture-tested on Linux | Built; host-independent contracts tested | Built; host-independent contracts tested |
-| Node runtime, paging, identity, remote mirror policy | Offline Linux tests pass | Portable source; native execution untested | Portable source; native execution untested |
-| Local core transport | Unix socket, synthetic socket tests pass | Unix socket, native-host untested | Named pipe from pinned Herdr source, native-host untested |
-| Header rendering | Python ctypes with installed Pango/Cairo, real raster tests pass | JXA/AppKit worker, untested | Windows PowerShell/System.Drawing worker, untested |
-| Foreground activation | Optional GNOME 50/native Wayland helper; new namespace not installed here | NSRunningApplication adapter, untested; OS can deny | SetForegroundWindow adapter, untested; OS can deny |
-| M18/device/hardware | No hardware actions during repository work | Untested | Untested |
+| Node runtime, paging, identity, remote mirror policy | Offline Linux tests pass | Active on Apple Silicon with OpenDeck 2.14.3 | Experimental; native execution untested |
+| Local core transport | Unix socket, synthetic socket tests pass | Unix socket, local Herdr API and live terminal discovery verified | Named pipe from pinned Herdr source, native-host untested |
+| Header rendering | Python ctypes with installed Pango/Cairo, real raster tests pass | JXA/AppKit worker, native nonblank Unicode PNG smoke test passed | Windows PowerShell/System.Drawing worker, untested |
+| Foreground activation | Optional GNOME 50/native Wayland helper; new namespace not installed here | NSRunningApplication adapter; foreground query verified, physical key-to-focus acceptance pending | SetForegroundWindow adapter, untested; OS can deny |
+| M18/device/hardware | No hardware actions during source unification | Device identified and active profile verified; full physical acceptance pending | Untested |
 | Lock blanking | Native OpenDeck setting has known unresolved GNOME physical failure | Native OpenDeck behavior must be physically tested | Native OpenDeck behavior must be physically tested |
 
-The parent prototype's physical Linux success does not substitute for installing and testing this new plugin identity. No Windows/macOS validation, signing, notarization, publishing or CI execution is claimed.
+The parent prototype's physical Linux success does not substitute for installing and testing this new plugin identity. No Windows native validation, signing, notarization, publication or GitHub CI execution is claimed.
 
 ## Prerequisites
 
@@ -26,7 +26,7 @@ Herdr core 0.1.16 uses Windows named pipes, compatible with Node's local IPC. It
 
 OpenDeck 2.14.2 recognizes `.js/.mjs/.cjs` CodePath entries and launches system Node; macOS uses the native executable dispatch for the packaged shell launcher; `.streamDeckPlugin` is a ZIP rooted at the plugin directory. The bootstrap archive additionally configures user-specific paths and a new profile; importing the unconfigured plugin alone is insufficient. [OpenDeck source](https://github.com/nekename/OpenDeck/tree/v2.14.2/src-tauri/src/plugins).
 
-Windows measurement uses the same GenericTypographic StringFormat and anti-alias mode for measurement/drawing, avoiding a character-count estimate. [Graphics.MeasureString documentation](https://learn.microsoft.com/en-us/dotnet/api/system.drawing.graphics.measurestring?view=netframework-4.8). Apple uses AppKit attributed-string bounds and bitmap PNG output. [NSBitmapImageRep](https://developer.apple.com/documentation/appkit/nsbitmapimagerep?language=objc).
+Windows measurement uses the same GenericTypographic StringFormat and anti-alias mode for measurement/drawing, avoiding a character-count estimate. [Graphics.MeasureString documentation](https://learn.microsoft.com/en-us/dotnet/api/system.drawing.graphics.measurestring?view=netframework-4.8). Apple uses AppKit NSString measurement and drawing into NSImage, then writes PNG output. [NSBitmapImageRep](https://developer.apple.com/documentation/appkit/nsbitmapimagerep?language=objc).
 
 Foreground attempts follow [SetForegroundWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow) and [NSRunningApplication](https://developer.apple.com/documentation/appkit/nsrunningapplication?language=objc). Successful session selection does not imply that the operating system granted foreground activation.
 

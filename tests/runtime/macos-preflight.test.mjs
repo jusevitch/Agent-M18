@@ -4,6 +4,7 @@ import {EventEmitter,once} from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+import {inflateSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {renderLabelBatch} from '../../runtime/ui.mjs';
 import {rpc,CoreWatch} from '../../runtime/core.mjs';
@@ -70,4 +71,9 @@ test('native AppKit renderer produces a bounded PNG for non-ASCII titles',{skip:
  assert.equal(Buffer.from(tile.png,'base64').subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  assert.ok(tile.height>=1&&tile.height<=15);
  assert.ok(wide.width>58);
+ for(const image of [tile,wide]){
+  const bytes=Buffer.from(image.png,'base64'),parts=[];
+  for(let i=8;i<bytes.length;){const n=bytes.readUInt32BE(i);if(bytes.toString('ascii',i+4,i+8)==='IDAT')parts.push(bytes.subarray(i+8,i+8+n));i+=12+n;}
+  assert.ok(inflateSync(Buffer.concat(parts)).some(x=>x!==0),'label PNG must not be blank');
+ }
 });

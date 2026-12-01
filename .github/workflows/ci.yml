@@ -19,6 +19,8 @@ jobs:
           node-version: '22'
       - name: Platform-independent packaging contracts
         run: node --test tests/packaging/package.test.mjs
+      - name: Shared completion and focus contracts
+        run: node --test tests/runtime/finished-hold.test.mjs
       - name: macOS preflight contracts
         if: runner.os == 'macOS'
         run: node --test tests/runtime/macos-preflight.test.mjs

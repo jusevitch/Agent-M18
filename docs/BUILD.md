@@ -11,10 +11,10 @@ The build reads the explicit `runtime/files.json` allowlist, not an unrestricted
 
 Outputs in ignored `dist/`:
 
-- `herdr-m18-integration-0.1.2-linux.zip`
-- `herdr-m18-integration-0.1.2-macos.zip`
-- `herdr-m18-integration-0.1.2-windows.zip`
-- `herdr-m18-integration-0.1.2.streamDeckPlugin`
+- `herdr-m18-integration-0.1.5-linux.zip`
+- `herdr-m18-integration-0.1.5-macos.zip`
+- `herdr-m18-integration-0.1.5-windows.zip`
+- `herdr-m18-integration-0.1.5.streamDeckPlugin`
 - `herdr-m18-integration-focus@local.shell-extension.zip`
 - `SHA256SUMS`
 
@@ -24,6 +24,6 @@ Extracted OS release trees also appear under `dist/releases/` for inspection. Th
 
 The native OpenDeck archive has the documented single root `local.herdr.m18.integration.sdPlugin/`. Linux and Windows manifests point to plugin.mjs. macOS uses a launcher that reads the installer-pinned absolute Node path from private local data without interpreting it as shell code. The package requires Node22 even though OpenDeck itself accepts an older Node minimum.
 
-The test runner discovers both `*.test.mjs` and `*-test.mjs`, including independent tests, and uses plain `node --test` for Node22 compatibility. Fixtures live under ignored `.work/` and clean up their temporary trees. Installer tests use synthetic OpenDeck folders, fake app executables and mocked command/status seams; no desktop controls, real remote sessions, Pi or paid inference run. Native macOS/Windows commands require future execution on those operating systems and are not validated by cross-platform archive generation.
+The test runner discovers both `*.test.mjs` and `*-test.mjs`, including independent tests, and uses plain `node --test` for Node22 compatibility. Fixtures live under ignored `.work/` and clean up their temporary trees. Installer tests use synthetic OpenDeck folders, fake app executables and mocked command/status seams; no desktop controls, real remote sessions, Pi or paid inference run. The Apple Silicon label worker has a native smoke test. Windows native commands are not validated by archive generation.
 
-CI runs tests/builds without publishing. Windows/macOS jobs are future validation, not evidence that they have run. The repository intentionally has no Git remote, publish job, release upload, signing identity or selected project license. Choose a license and complete native platform validation before public release. See [LICENSE-PENDING.md](../LICENSE-PENDING.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+CI runs tests/builds without publishing. The GitHub matrix remains unrun until a remote is configured. There is no automatic publish job, release upload, signing identity or selected project license. Choose a license and complete native platform validation before public release. See [LICENSE-PENDING.md](../LICENSE-PENDING.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
