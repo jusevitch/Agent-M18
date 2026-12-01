@@ -2,6 +2,7 @@
   "name": "herdr-m18-integration",
   "version": "0.1.5",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Local Herdr session controls for OpenDeck and M18",
   "engines": {"node": ">=22"},

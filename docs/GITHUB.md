@@ -19,4 +19,4 @@ After the first push, inspect the three-platform build checks under Actions and 
 
 ## Before making it public
 
-The project's license is not selected. Confirm ownership and any institutional obligations, decide the project license, review all Git history for disclosure, and complete native acceptance before publishing packages. See [LICENSE-PENDING.md](../LICENSE-PENDING.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). The independently installed OpenDeck/M18 device plugin and Herdr are not bundled.
+The integration is [MIT-licensed](../LICENSE). Confirm ownership and any institutional obligations, review all Git history for disclosure, and complete native acceptance before publishing packages. See [third-party notices](../THIRD_PARTY_NOTICES.md). The independently installed OpenDeck/M18 device plugin and Herdr are not bundled.

@@ -9,4 +9,4 @@ The integration communicates with independently installed **OpenDeck**, the **Op
 - macOS rendering uses the operating system's AppKit framework.
 - Windows rendering uses the operating system's .NET/System.Drawing facilities where available.
 
-SVG icons and project source are included as integration assets, not copied third-party binaries. Product names identify interoperability targets and do not imply endorsement. The project license is pending; see LICENSE-PENDING.md.
+SVG icons and project source are included as integration assets, not copied third-party binaries. Product names identify interoperability targets and do not imply endorsement. The integration is licensed under the [MIT License](LICENSE); external projects retain their own licenses.

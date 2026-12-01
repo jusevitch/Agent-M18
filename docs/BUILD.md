@@ -7,7 +7,7 @@ npm test
 npm run build
 ```
 
-The build reads the explicit `runtime/files.json` allowlist, not an unrestricted directory copy. It excludes personal runtime config, diagnostic state, tokens, receipts and backups. The separate GNOME helper allowlist is exactly extension.js, policy.js and metadata.json. Project source outside these allowlists is not silently bundled.
+The build reads the explicit `runtime/files.json` allowlist, not an unrestricted directory copy. It excludes personal runtime config, diagnostic state, tokens, receipts and backups. The separate GNOME helper contains only extension.js, policy.js, metadata.json and the license. Project source outside these allowlists is not silently bundled.
 
 Outputs in ignored `dist/`:
 
@@ -18,7 +18,7 @@ Outputs in ignored `dist/`:
 - `herdr-m18-integration-focus@local.shell-extension.zip`
 - `SHA256SUMS`
 
-The previous 0.1.0 and 0.1.1 archives remain unchanged in `dist/`; `SHA256SUMS-0.1.0` retains their reviewed hashes. The current `SHA256SUMS` describes the latest build. The unchanged optional GNOME helper is shared between these patch releases.
+The previous 0.1.0 and 0.1.1 archives remain unchanged in `dist/`; `SHA256SUMS-0.1.0` retains their reviewed hashes. The current `SHA256SUMS` describes the latest build. The optional GNOME helper is packaged separately and has its own checksum.
 
 Extracted OS release trees also appear under `dist/releases/` for inspection. The ZIP writer uses stored entries, sorted paths and a fixed timestamp, so repeated builds from identical source produce identical bytes. Release manifests pin every payload/script/document file; bootstrap scripts embed the exact manifest hash. The top-level checksums pin the complete archives. These hashes provide integrity, not a publisher identity or a code-signing certificate.
 
@@ -26,4 +26,4 @@ The native OpenDeck archive has the documented single root `local.herdr.m18.inte
 
 The test runner discovers both `*.test.mjs` and `*-test.mjs`, including independent tests, and uses plain `node --test` for Node22 compatibility. Fixtures live under ignored `.work/` and clean up their temporary trees. Installer tests use synthetic OpenDeck folders, fake app executables and mocked command/status seams; no desktop controls, real remote sessions, Pi or paid inference run. The Apple Silicon label worker has a native smoke test. Windows native commands are not validated by archive generation.
 
-CI runs tests/builds without publishing. The GitHub matrix remains unrun until a remote is configured. There is no automatic publish job, release upload, signing identity or selected project license. Choose a license and complete native platform validation before public release. See [LICENSE-PENDING.md](../LICENSE-PENDING.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+CI runs tests/builds without publishing. The GitHub matrix remains unrun until a remote is configured. There is no automatic publish job, release upload or signing identity. Complete native platform validation before public release. See the [MIT License](../LICENSE) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

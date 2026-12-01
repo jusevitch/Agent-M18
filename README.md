@@ -25,4 +25,4 @@ npm test
 npm run build
 ```
 
-The build writes platform archives and checksums to `dist/`. See [build details](docs/BUILD.md), [architecture](docs/ARCHITECTURE.md), and [security notes](docs/SECURITY.md). No project license has been selected; see [licensing](LICENSE-PENDING.md) and [third-party notices](THIRD_PARTY_NOTICES.md) before redistributing.
+The build writes platform archives and checksums to `dist/`. See [build details](docs/BUILD.md), [architecture](docs/ARCHITECTURE.md), and [security notes](docs/SECURITY.md). Licensed under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md).
