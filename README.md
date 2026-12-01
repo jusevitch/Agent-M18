@@ -2,7 +2,7 @@
 
 This OpenDeck plugin puts Herdr terminals on the VSDInside/Mirabox M18. Each key shows a terminal's space and tab name, its reported state, and whether it belongs to a remote computer. Pressing the key selects that existing terminal in the local Herdr app. Plain shells are selectable too; an AI agent is not required.
 
-**Install:** [macOS](INSTALL-MACOS.md) · [Linux](INSTALL.md) · [Windows (experimental)](docs/INSTALL.md#windows-bootstrap). Use the generated archive for your platform, not the raw source folder.
+**Install:** [macOS](INSTALL-MACOS.md) · [Linux](INSTALL-LINUX.md) · [Windows (experimental)](docs/INSTALL.md#windows-bootstrap). Use the generated archive for your platform, not the raw source folder.
 
 ## Display and navigation
 
@@ -38,7 +38,7 @@ npm test
 npm run build
 ```
 
-Tests use synthetic app/core/OpenDeck fixtures and do not operate the user's terminals or run inference. The build writes OS archives, an OpenDeck import payload, a separate optional GNOME helper ZIP, and checksums into ignored `dist/`. Rebuilding overwrites outputs with the same names; preserve an earlier reviewed release if you need its exact bytes. The [Linux runbook](INSTALL.md#2-prepare-a-verified-release) also shows how to build into a fresh temporary directory.
+Tests use synthetic app/core/OpenDeck fixtures and do not operate the user's terminals or run inference. The build writes OS archives, an OpenDeck import payload, a separate optional GNOME helper ZIP, and checksums into ignored `dist/`. Rebuilding overwrites outputs with the same names; preserve an earlier reviewed release if you need its exact bytes. The [Linux runbook](INSTALL-LINUX.md#2-prepare-a-verified-release) also shows how to build into a fresh temporary directory.
 
 Use the generated OS release wrapper for installation. A raw source checkout has no `release.json`, and importing `.streamDeckPlugin` alone does not create the required user configuration or profile. See [build details](docs/BUILD.md).
 
@@ -46,7 +46,7 @@ Use the generated OS release wrapper for installation. A raw source checkout has
 
 The default `select-only` mode selects the terminal inside Herdr. Raising the Herdr window is optional. Linux uses a separately installed GNOME 50/native Wayland helper that requires explicit permission to inspect and activate windows. It is not a sandbox or isolation from other processes running as the same user. The normal installer never installs or enables that helper. macOS and Windows native activation may be refused by OS focus policy; no OS permissions are changed.
 
-An optional Pi reporter maps Pi lifecycle hooks to Herdr status for one explicitly launched process. It requires an existing Herdr terminal and an independently installed/configured Pi. Installation and tests do not launch Pi. Invoking the launcher does start Pi; its `--offline` flag is not a promise that later user interaction cannot run inference. See [Pi reporting](INSTALL.md#8-optional-pi-reporting).
+An optional Pi reporter maps Pi lifecycle hooks to Herdr status for one explicitly launched process. It requires an existing Herdr terminal and an independently installed/configured Pi. Installation and tests do not launch Pi. Invoking the launcher does start Pi; its `--offline` flag is not a promise that later user interaction cannot run inference. See [Pi reporting](INSTALL-LINUX.md#8-optional-pi-reporting).
 
 Runtime diagnostics contain local labels, identifiers and paths. Keep them private and out of Git. The integration has no telemetry. [Security notes](docs/SECURITY.md) describe the local IPC and executable-identity boundaries.
 

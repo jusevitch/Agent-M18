@@ -1,6 +1,6 @@
 # Reproducible local builds
 
-Requirements: existing Node.js 22+, and the prerequisites in [the Linux runbook](../INSTALL.md) or [other-platform notes](INSTALL.md) for runtime tests. No npm dependencies or downloads are required. No live OpenDeck/Herdr installation is modified by build/tests.
+Requirements: existing Node.js 22+, and the prerequisites in [the Linux runbook](../INSTALL-LINUX.md) or [other-platform notes](INSTALL.md) for runtime tests. No npm dependencies or downloads are required. No live OpenDeck/Herdr installation is modified by build/tests.
 
 ```sh
 npm test

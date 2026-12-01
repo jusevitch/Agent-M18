@@ -1,6 +1,6 @@
 # Installation guides and other platforms
 
-The canonical Linux runbook is [../INSTALL.md](../INSTALL.md). It covers authorization, verified archives/source builds, prerequisites, device/config paths, dry runs, manual Start/Stop, optional GNOME activation, verification and receipt-preserving removal. Use that guide for Linux; this page does not maintain a second Linux procedure.
+The canonical Linux runbook is [../INSTALL-LINUX.md](../INSTALL-LINUX.md). It covers authorization, verified archives/source builds, prerequisites, device/config paths, dry runs, manual Start/Stop, optional GNOME activation, verification and receipt-preserving removal. Use that guide for Linux; this page does not maintain a second Linux procedure.
 
 ## macOS and Windows status
 
@@ -35,4 +35,4 @@ The default activation mode is select-only. `--activation-mode native` is an exp
 
 Installation creates a new plugin/profile and refuses collisions; it is not an in-place updater. `--opendeck-closed` is the caller's assertion, not process detection. After successful installation, reopen OpenDeck and Herdr and use the platform wrapper's `start`, `status` and `stop` commands. Start reloads the plugin and changes the selected profile; Stop pauses monitoring only. Status reads a potentially stale saved file. `--opendeck` accepts an explicit existing OpenDeck executable; `--config-dir` must remain consistent.
 
-For removal, select another profile and close OpenDeck when authorized, then use the wrapper's `rollback --dry-run` and `rollback --opendeck-closed`. Preserve receipts and pending journals. Changed managed files are a stop condition, and removal archives contain private runtime state. The detailed command semantics and recovery cautions in the [Linux runbook](../INSTALL.md#7-troubleshooting-rollback-and-recovery) apply, with the appropriate platform wrapper and paths; Linux GNOME steps do not.
+For removal, select another profile and close OpenDeck when authorized, then use the wrapper's `rollback --dry-run` and `rollback --opendeck-closed`. Preserve receipts and pending journals. Changed managed files are a stop condition, and removal archives contain private runtime state. The detailed command semantics and recovery cautions in the [Linux runbook](../INSTALL-LINUX.md#7-troubleshooting-rollback-and-recovery) apply, with the appropriate platform wrapper and paths; Linux GNOME steps do not.
